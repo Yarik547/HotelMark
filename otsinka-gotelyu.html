@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Оцінка готелю</title>
+<style>
+  :root {
+    --surface-1:      #fcfcfb;
+    --page:           #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --series-1:       #2a78d6;
+    --series-1-soft:  #cde2fb;
+    --good:           #0ca30c;
+    --critical:       #d03b3b;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-1:      #1a1a19;
+      --page:           #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255,255,255,0.10);
+      --series-1:       #3987e5;
+      --series-1-soft:  #184f95;
+      --good:           #0ca30c;
+      --critical:       #e66767;
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+  header.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0;
+  }
+  .subtitle {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-top: 4px;
+  }
+  nav.tabs {
+    display: flex;
+    gap: 8px;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+  }
+  nav.tabs button {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  nav.tabs button.active {
+    background: var(--series-1);
+    color: #fff;
+  }
+
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  label.field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--text-primary);
+  }
+  input[type="text"], input[type="date"], textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--page);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: inherit;
+    margin-bottom: 16px;
+  }
+  textarea { resize: vertical; min-height: 70px; }
+
+  .date-range {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .date-range > div { flex: 1; min-width: 130px; }
+
+  .criterion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gridline);
+    gap: 12px;
+  }
+  .criterion:last-child { border-bottom: none; }
+  .criterion .crit-name {
+    font-size: 14px;
+    flex: 1;
+    min-width: 0;
+  }
+  .crit-name .hint {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .stars {
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 2px;
+  }
+  .stars input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .stars label {
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--gridline);
+    transition: color .1s ease;
+    padding: 4px 2px;
+    touch-action: manipulation;
+  }
+  .stars input:checked ~ label,
+  .stars label:hover,
+  .stars label:hover ~ label {
+    color: var(--series-1);
+  }
+
+  button.primary {
+    width: 100%;
+    background: var(--series-1);
+    color: #fff;
+    border: none;
+    padding: 13px 16px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button.primary:active { opacity: .85; }
+
+  button.ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .thanks {
+    text-align: center;
+    padding: 32px 8px;
+  }
+  .thanks .big { font-size: 40px; margin-bottom: 8px; }
+  .thanks h2 { margin: 0 0 6px; font-size: 18px; }
+  .thanks p { color: var(--text-secondary); font-size: 14px; margin: 0 0 20px; }
+
+  /* results */
+  .stat-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-tile {
+    flex: 1;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-tile .value {
+    font-size: 28px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-tile .label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 34px;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+  }
+  .bar-row .name { font-size: 13px; color: var(--text-secondary); }
+  .bar-track {
+    height: 10px;
+    background: var(--gridline);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--series-1);
+    border-radius: 5px;
+    transition: width .3s ease;
+  }
+  .bar-row .val {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+    text-align: right;
+  }
+
+  table.results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  table.results-table th, table.results-table td {
+    text-align: left;
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--gridline);
+    vertical-align: top;
+  }
+  table.results-table th {
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+  }
+  table.results-table .del-btn {
+    background: none;
+    border: none;
+    color: var(--critical);
+    cursor: pointer;
+    font-size: 12px;
+    font-family: inherit;
+    padding: 2px 4px;
+  }
+  .row-actions {
+    display: flex;
+    gap: 8px;
+    margin: 14px 0 4px;
+    flex-wrap: wrap;
+  }
+  .empty-note {
+    color: var(--text-muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 24px 0;
+  }
+
+  .pin-gate {
+    text-align: center;
+    padding: 30px 10px;
+  }
+  .pin-gate input {
+    max-width: 160px;
+    margin: 0 auto 12px;
+    text-align: center;
+    letter-spacing: 4px;
+  }
+  .pin-gate p { color: var(--text-secondary); font-size: 13px; }
+  .hidden { display: none !important; }
+
+  #tableWrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table.results-table { min-width: 480px; }
+
+  @media (max-width: 480px) {
+    .wrap { padding: 16px 12px 48px; }
+    h1 { font-size: 19px; }
+    .subtitle { font-size: 13px; }
+    header.top { flex-wrap: wrap; row-gap: 10px; }
+    nav.tabs { width: 100%; }
+    nav.tabs button { flex: 1; font-size: 12.5px; padding: 8px 6px; }
+    .card { padding: 16px; }
+
+    .criterion {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .stars { align-self: flex-start; }
+    .stars label { font-size: 30px; padding: 4px 5px; }
+
+    .stat-row { flex-direction: column; }
+    .stat-tile { padding: 14px; }
+
+    .bar-row {
+      grid-template-columns: 92px 1fr 30px;
+      gap: 6px;
+    }
+    .bar-row .name { font-size: 11.5px; }
+
+    .row-actions button { flex: 1; min-width: 130px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>🏨 Оцінка готелю</h1>
+      <div class="subtitle">Коротка анкета за основними критеріями</div>
+    </div>
+    <nav class="tabs">
+      <button id="tabFormBtn" class="active">Форма</button>
+      <button id="tabResultsBtn">Результати</button>
+    </nav>
+  </header>
+
+  <!-- FORM VIEW -->
+  <section id="formView">
+    <div class="card" id="formCard">
+      <form id="ratingForm">
+        <label class="field-label" for="hotelName">Назва готелю *</label>
+        <input type="text" id="hotelName" placeholder="Напр. Hotel Kyiv" required>
+
+        <label class="field-label" for="guestName">Ім'я гостя (необов'язково)</label>
+        <input type="text" id="guestName" placeholder="Напр. Олена">
+
+        <div class="date-range">
+          <div>
+            <label class="field-label" for="stayFrom">Дата заїзду</label>
+            <input type="date" id="stayFrom">
+          </div>
+          <div>
+            <label class="field-label" for="stayTo">Дата виїзду</label>
+            <input type="date" id="stayTo">
+          </div>
+        </div>
+
+        <label class="field-label" style="margin-bottom:0;">Оцініть за критеріями *</label>
+        <div id="criteriaList"></div>
+
+        <label class="field-label" for="comment" style="margin-top:16px;">Коментар (необов'язково)</label>
+        <textarea id="comment" placeholder="Що сподобалось або не сподобалось?"></textarea>
+
+        <button type="submit" class="primary">Надіслати оцінку</button>
+      </form>
+    </div>
+
+    <div class="card thanks hidden" id="thanksCard">
+      <div class="big">✅</div>
+      <h2>Дякуємо за оцінку!</h2>
+      <p id="sendStatus">Вашу відповідь збережено.</p>
+      <button class="ghost" id="fillAnotherBtn">Заповнити ще раз</button>
+    </div>
+  </section>
+
+  <!-- RESULTS VIEW -->
+  <section id="resultsView" class="hidden">
+
+    <div class="card pin-gate" id="pinGate">
+      <p style="margin-bottom:14px;">Цей розділ лише для перегляду результатів.<br>Введіть PIN-код (за замовчуванням <b>1111</b>).</p>
+      <input type="text" id="pinInput" maxlength="8" placeholder="PIN">
+      <div><button class="primary" id="pinSubmitBtn" style="max-width:160px;">Увійти</button></div>
+    </div>
+
+    <div id="resultsContent" class="hidden">
+      <div class="stat-row">
+        <div class="stat-tile">
+          <div class="value" id="statCount">0</div>
+          <div class="label">відповідей</div>
+        </div>
+        <div class="stat-tile">
+          <div class="value" id="statAvg">–</div>
+          <div class="label">середня оцінка з 5</div>
+        </div>
+      </div>
+
+      <div class="card" id="formspreeInfoCard">
+        <label class="field-label" style="margin-bottom:6px;">Онлайн-збір відповідей</label>
+        <p id="formspreeStatus" style="font-size:13px;color:var(--text-secondary);margin:0 0 10px;"></p>
+        <button class="ghost hidden" id="dashboardBtn">↗ Відкрити дашборд Formspree</button>
+      </div>
+
+      <div class="card">
+        <label class="field-label">Середня оцінка за критеріями (дані цього пристрою)</label>
+        <div id="barsWrap"></div>
+      </div>
+
+      <div class="card">
+        <label class="field-label" style="margin-bottom:10px;">Усі відповіді</label>
+        <div id="tableWrap"></div>
+        <div class="row-actions">
+          <button class="ghost" id="exportBtn">⬇ Експортувати JSON</button>
+          <button class="ghost" id="importBtn">⬆ Імпортувати JSON</button>
+          <input type="file" id="importFile" accept="application/json" class="hidden">
+          <button class="ghost" id="clearBtn" style="color:var(--critical);">Очистити все</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "hotelReviews_v1";
+  var PIN_CODE = "1111"; // проста заглушка, не справжній захист
+
+  // Встав сюди свій ID форми з formspree.io, напр. "https://formspree.io/f/xyzabcd"
+  // Поки тут "REPLACE_ME" — форма працює лише локально (без онлайн-збору).
+  var FORMSPREE_ENDPOINT = "https://formspree.io/f/maewdzgd";
+
+  function getFormspreeId() {
+    if (!FORMSPREE_ENDPOINT || FORMSPREE_ENDPOINT.indexOf("REPLACE_ME") !== -1) return null;
+    var m = FORMSPREE_ENDPOINT.match(/\/f\/([a-zA-Z0-9]+)/);
+    return m ? m[1] : null;
+  }
+
+  var CRITERIA = [
+    { key: "cleanliness", name: "Чистота", hint: "номер, санвузол, спільні зони" },
+    { key: "staff",       name: "Персонал", hint: "ввічливість, швидкість реакції" },
+    { key: "location",    name: "Розташування", hint: "транспорт, центр, інфраструктура" },
+    { key: "comfort",     name: "Комфорт номера", hint: "ліжко, шумоізоляція, техніка" },
+    { key: "food",        name: "Харчування", hint: "сніданок, ресторан, бар" },
+    { key: "value",       name: "Ціна / якість", hint: "відповідність вартості" },
+    { key: "overall",     name: "Загальне враження", hint: "чи порекомендуєте готель" }
+  ];
+
+  // ---------- build the star widgets ----------
+  var criteriaListEl = document.getElementById("criteriaList");
+  CRITERIA.forEach(function (c) {
+    var row = document.createElement("div");
+    row.className = "criterion";
+
+    var nameEl = document.createElement("div");
+    nameEl.className = "crit-name";
+    nameEl.innerHTML = c.name + '<span class="hint">' + c.hint + '</span>';
+
+    var stars = document.createElement("div");
+    stars.className = "stars";
+    for (var v = 5; v >= 1; v--) {
+      var id = c.key + "_" + v;
+      var input = document.createElement("input");
+      input.type = "radio";
+      input.name = c.key;
+      input.id = id;
+      input.value = String(v);
+      var label = document.createElement("label");
+      label.setAttribute("for", id);
+      label.textContent = "★";
+      stars.appendChild(input);
+      stars.appendChild(label);
+    }
+
+    row.appendChild(nameEl);
+    row.appendChild(stars);
+    criteriaListEl.appendChild(row);
+  });
+
+  // ---------- tabs ----------
+  var tabFormBtn = document.getElementById("tabFormBtn");
+  var tabResultsBtn = document.getElementById("tabResultsBtn");
+  var formView = document.getElementById("formView");
+  var resultsView = document.getElementById("resultsView");
+
+  function showForm() {
+    formView.classList.remove("hidden");
+    resultsView.classList.add("hidden");
+    tabFormBtn.classList.add("active");
+    tabResultsBtn.classList.remove("active");
+  }
+  function showResults() {
+    formView.classList.add("hidden");
+    resultsView.classList.remove("hidden");
+    tabResultsBtn.classList.add("active");
+    tabFormBtn.classList.remove("active");
+    if (document.getElementById("resultsContent").classList.contains("hidden")) {
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinGate").classList.remove("hidden");
+    } else {
+      renderResults();
+    }
+  }
+  tabFormBtn.addEventListener("click", showForm);
+  tabResultsBtn.addEventListener("click", showResults);
+
+  // ---------- pin gate ----------
+  document.getElementById("pinSubmitBtn").addEventListener("click", checkPin);
+  document.getElementById("pinInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") checkPin();
+  });
+  function checkPin() {
+    var val = document.getElementById("pinInput").value.trim();
+    if (val === PIN_CODE) {
+      document.getElementById("pinGate").classList.add("hidden");
+      document.getElementById("resultsContent").classList.remove("hidden");
+      renderResults();
+    } else {
+      alert("Невірний PIN-код.");
+    }
+  }
+
+  // ---------- storage ----------
+  function loadReviews() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function saveReviews(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+
+  // ---------- form submit ----------
+  var form = document.getElementById("ratingForm");
+  var formCard = document.getElementById("formCard");
+  var thanksCard = document.getElementById("thanksCard");
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    var hotelName = document.getElementById("hotelName").value.trim();
+    if (!hotelName) {
+      alert("Будь ласка, вкажіть назву готелю.");
+      return;
+    }
+
+    var scores = {};
+    for (var i = 0; i < CRITERIA.length; i++) {
+      var key = CRITERIA[i].key;
+      var checked = form.querySelector('input[name="' + key + '"]:checked');
+      if (!checked) {
+        alert('Будь ласка, оцініть критерій «' + CRITERIA[i].name + '».');
+        return;
+      }
+      scores[key] = parseInt(checked.value, 10);
+    }
+
+    var entry = {
+      id: Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+      hotelName: hotelName,
+      guestName: document.getElementById("guestName").value.trim(),
+      stayFrom: document.getElementById("stayFrom").value,
+      stayTo: document.getElementById("stayTo").value,
+      comment: document.getElementById("comment").value.trim(),
+      scores: scores,
+      submittedAt: new Date().toISOString()
+    };
+
+    var list = loadReviews();
+    list.push(entry);
+    saveReviews(list);
+
+    form.reset();
+    formCard.classList.add("hidden");
+    thanksCard.classList.remove("hidden");
+
+    var statusEl = document.getElementById("sendStatus");
+    if (getFormspreeId()) {
+      statusEl.textContent = "Вашу відповідь збережено. Надсилаємо онлайн…";
+      sendToFormspree(entry).then(function (ok) {
+        statusEl.textContent = ok
+          ? "✅ Вашу відповідь збережено і надіслано власнику форми."
+          : "Вашу відповідь збережено локально, але не вдалося надіслати онлайн (перевірте інтернет-з'єднання).";
+      });
+    } else {
+      statusEl.textContent = "Вашу відповідь збережено.";
+    }
+  });
+
+  function sendToFormspree(entry) {
+    if (!getFormspreeId()) return Promise.resolve(false);
+    var payload = {
+      "Готель": entry.hotelName,
+      "Гість": entry.guestName || "",
+      "Дата заїзду": entry.stayFrom || "",
+      "Дата виїзду": entry.stayTo || "",
+      "Коментар": entry.comment || "",
+      "Надіслано": entry.submittedAt
+    };
+    CRITERIA.forEach(function (c) {
+      payload[c.name] = entry.scores[c.key];
+    });
+    return fetch(FORMSPREE_ENDPOINT, {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (res) { return res.ok; }).catch(function () { return false; });
+  }
+
+  document.getElementById("fillAnotherBtn").addEventListener("click", function () {
+    thanksCard.classList.add("hidden");
+    formCard.classList.remove("hidden");
+  });
+
+  // ---------- results rendering ----------
+  function avg(nums) {
+    if (!nums.length) return 0;
+    var sum = nums.reduce(function (a, b) { return a + b; }, 0);
+    return sum / nums.length;
+  }
+
+  function renderFormspreeInfo() {
+    var id = getFormspreeId();
+    var statusEl = document.getElementById("formspreeStatus");
+    var btn = document.getElementById("dashboardBtn");
+    if (id) {
+      statusEl.textContent = "Онлайн-збір увімкнено: відповіді з усіх пристроїв надходять у дашборд Formspree. Тут нижче показані лише відповіді, збережені на ЦЬОМУ пристрої.";
+      btn.classList.remove("hidden");
+      btn.onclick = function () {
+        window.open("https://formspree.io/forms/" + id + "/submissions", "_blank");
+      };
+    } else {
+      statusEl.textContent = "Онлайн-збір не налаштовано (FORMSPREE_ENDPOINT). Показані лише відповіді, збережені на цьому пристрої.";
+      btn.classList.add("hidden");
+    }
+  }
+
+  function renderResults() {
+    renderFormspreeInfo();
+    var list = loadReviews();
+
+    document.getElementById("statCount").textContent = String(list.length);
+
+    var allScores = [];
+    list.forEach(function (r) {
+      CRITERIA.forEach(function (c) {
+        if (typeof r.scores[c.key] === "number") allScores.push(r.scores[c.key]);
+      });
+    });
+    document.getElementById("statAvg").textContent = allScores.length ? avg(allScores).toFixed(1) : "–";
+
+    // bars
+    var barsWrap = document.getElementById("barsWrap");
+    barsWrap.innerHTML = "";
+    if (!list.length) {
+      barsWrap.innerHTML = '<div class="empty-note">Ще немає жодної відповіді</div>';
+    } else {
+      CRITERIA.forEach(function (c) {
+        var vals = list.map(function (r) { return r.scores[c.key]; }).filter(function (v) { return typeof v === "number"; });
+        var a = avg(vals);
+        var pct = (a / 5) * 100;
+        var row = document.createElement("div");
+        row.className = "bar-row";
+        row.innerHTML =
+          '<div class="name">' + c.name + '</div>' +
+          '<div class="bar-track"><div class="bar-fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+          '<div class="val">' + (vals.length ? a.toFixed(1) : "–") + '</div>';
+        barsWrap.appendChild(row);
+      });
+    }
+
+    // table
+    var tableWrap = document.getElementById("tableWrap");
+    if (!list.length) {
+      tableWrap.innerHTML = '<div class="empty-note">Немає даних для показу</div>';
+    } else {
+      var sorted = list.slice().sort(function (a, b) { return new Date(b.submittedAt) - new Date(a.submittedAt); });
+      var html = '<table class="results-table"><thead><tr>' +
+        '<th>Дата</th><th>Готель</th><th>Гість</th><th>Серед.</th><th>Коментар</th><th></th>' +
+        '</tr></thead><tbody>';
+      sorted.forEach(function (r) {
+        var vals = CRITERIA.map(function (c) { return r.scores[c.key]; }).filter(function (v) { return typeof v === "number"; });
+        var a = vals.length ? avg(vals).toFixed(1) : "–";
+        var dateLabel;
+        if (r.stayFrom && r.stayTo) dateLabel = r.stayFrom + " – " + r.stayTo;
+        else if (r.stayFrom) dateLabel = "з " + r.stayFrom;
+        else if (r.stayTo) dateLabel = "по " + r.stayTo;
+        else dateLabel = r.submittedAt ? r.submittedAt.slice(0, 10) : "";
+        html += '<tr data-id="' + r.id + '">' +
+          '<td>' + escapeHtml(dateLabel) + '</td>' +
+          '<td>' + escapeHtml(r.hotelName || "") + '</td>' +
+          '<td>' + escapeHtml(r.guestName || "—") + '</td>' +
+          '<td>' + a + ' ★</td>' +
+          '<td>' + escapeHtml(r.comment || "—") + '</td>' +
+          '<td><button class="del-btn" data-id="' + r.id + '">Видалити</button></td>' +
+          '</tr>';
+      });
+      html += '</tbody></table>';
+      tableWrap.innerHTML = html;
+
+      tableWrap.querySelectorAll(".del-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var id = btn.getAttribute("data-id");
+          var updated = loadReviews().filter(function (r) { return r.id !== id; });
+          saveReviews(updated);
+          renderResults();
+        });
+      });
+    }
+  }
+
+  function escapeHtml(str) {
+    var div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ---------- export / import / clear ----------
+  document.getElementById("exportBtn").addEventListener("click", function () {
+    var list = loadReviews();
+    var blob = new Blob([JSON.stringify(list, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "hotel-reviews-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  var importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", function () {
+    importFile.click();
+  });
+  importFile.addEventListener("change", function () {
+    var file = importFile.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var incoming = JSON.parse(reader.result);
+        if (!Array.isArray(incoming)) throw new Error("bad format");
+        var existing = loadReviews();
+        var existingIds = new Set(existing.map(function (r) { return r.id; }));
+        var merged = existing.concat(incoming.filter(function (r) { return r && r.id && !existingIds.has(r.id); }));
+        saveReviews(merged);
+        renderResults();
+        alert("Імпортовано. Всього відповідей: " + merged.length);
+      } catch (e) {
+        alert("Не вдалося прочитати файл. Переконайтесь, що це JSON, експортований цією ж формою.");
+      }
+      importFile.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    if (confirm("Видалити всі збережені відповіді? Цю дію не можна скасувати.")) {
+      saveReviews([]);
+      renderResults();
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
